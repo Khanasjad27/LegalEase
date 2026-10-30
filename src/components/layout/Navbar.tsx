@@ -15,18 +15,25 @@ export const Navbar = () => {
   const navLinks = [
     { href: "/", label: t("nav.home") },
     { href: "/get-help", label: t("nav.getLegalHelp") },
-    { href: "/legal-bridge", label: t("nav.legalBridge") },
     { href: "/topics", label: t("nav.legalTopics") },
     { href: "/templates", label: t("nav.legalTemplates") },
     { href: "/how-it-works", label: t("nav.howItWorks") },
+    { href: "/legal-bridge", label: t("nav.legalBridge") },
   ];
+
+  const handleNavClick = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    setIsOpen(false);
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link to="/" onClick={handleNavClick} className="flex items-center gap-2 group">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-card group-hover:shadow-elevated transition-shadow">
               <Scale className="w-5 h-5 text-primary-foreground" />
             </div>
@@ -38,7 +45,7 @@ export const Navbar = () => {
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => (
-              <Link key={link.href} to={link.href}>
+              <Link key={link.href} to={link.href} onClick={handleNavClick}>
                 <Button
                   variant={location.pathname === link.href ? "navActive" : "nav"}
                   size="sm"
@@ -50,18 +57,18 @@ export const Navbar = () => {
           </div>
 
           {/* CTA Button, Language Selector & User Menu - Desktop */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2.5">
             <LanguageSelector />
             <UserMenu />
-            <Link to="/get-help">
-              <Button variant="accent" size="default">
+            <Link to="/get-help" onClick={handleNavClick}>
+              <Button variant="accent" size="default" className="shadow-soft hover:shadow-card font-medium">
                 {t("nav.getHelpNow")}
               </Button>
             </Link>
           </div>
 
           {/* Mobile: Language Selector, User Menu & Menu Button */}
-          <div className="lg:hidden flex items-center gap-2">
+          <div className="lg:hidden flex items-center gap-1.5">
             <LanguageSelector />
             <UserMenu />
             <button
@@ -89,7 +96,7 @@ export const Navbar = () => {
                   <Link
                     key={link.href}
                     to={link.href}
-                    onClick={() => setIsOpen(false)}
+                    onClick={handleNavClick}
                     className="block"
                   >
                     <Button
@@ -101,7 +108,7 @@ export const Navbar = () => {
                   </Link>
                 ))}
                 <div className="pt-4">
-                  <Link to="/get-help" onClick={() => setIsOpen(false)}>
+                  <Link to="/get-help" onClick={handleNavClick}>
                     <Button variant="accent" className="w-full">
                       {t("nav.getHelpNow")}
                     </Button>

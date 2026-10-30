@@ -6,19 +6,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { analyzeLegalDocument, analyzeDocumentChat, DocumentResult } from "@/services/aiService";
+import { storageService } from "@/services/storageService";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-interface DocumentResult {
-  documentType: string;
-  summary: string;
-  keyTerms: { term: string; explanation: string }[];
-  obligations: string[];
-  rights: string[];
-  concerns: string[];
-  questions: string[];
-  recommendation: string;
-}
+
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -187,27 +179,14 @@ const DocumentAnalyzer = () => {
     setChatMessages([]);
 
     try {
-      const { data, error } = await supabase.functions.invoke('analyze-legal', {
-        body: { type: 'document', content: documentText }
-      });
-
-      if (error) throw error;
-      
-      if (data.error) {
-        toast({
-          title: t("upload.analysisError"),
-          description: data.error,
-          variant: "destructive"
-        });
-        return;
-      }
-
-      setAnalysisResult(data.result);
-    } catch (error) {
+      const result = await analyzeLegalDocument(documentText);
+      setAnalysisResult(result);
+      storageService.saveAnalysis(fileName || result.documentType, "document", result);
+    } catch (error: any) {
       console.error('Document analysis error:', error);
       toast({
         title: t("upload.error"),
-        description: t("upload.errorDesc"),
+        description: error.message || t("upload.errorDesc"),
         variant: "destructive"
       });
     } finally {
@@ -232,32 +211,13 @@ const DocumentAnalyzer = () => {
     setIsSending(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('analyze-legal', {
-        body: { 
-          type: 'document-chat', 
-          content: userMessage,
-          documentContext: documentText,
-          analysisContext: analysisResult
-        }
-      });
-
-      if (error) throw error;
-
-      if (data.error) {
-        toast({
-          title: t("upload.chatError"),
-          description: data.error,
-          variant: "destructive"
-        });
-        return;
-      }
-
-      setChatMessages(prev => [...prev, { role: "assistant", content: data.result }]);
-    } catch (error) {
+      const reply = await analyzeDocumentChat(userMessage, documentText, analysisResult);
+      setChatMessages(prev => [...prev, { role: "assistant", content: reply }]);
+    } catch (error: any) {
       console.error('Chat error:', error);
       toast({
         title: t("upload.error"),
-        description: t("upload.errorDesc"),
+        description: error.message || t("upload.errorDesc"),
         variant: "destructive"
       });
     } finally {

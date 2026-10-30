@@ -20,7 +20,7 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   
-  const { user, signUp, signIn } = useAuth();
+  const { user, signUp, signIn, demoLogin } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -164,19 +164,33 @@ const Auth = () => {
             </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-border text-center">
-            <p className="text-sm text-muted-foreground">
-              {isSignUp ? t("auth.haveAccount") : t("auth.noAccount")}{" "}
-              <button
-                onClick={() => {
-                  setIsSignUp(!isSignUp);
-                  setErrors({});
-                }}
-                className="text-accent hover:underline font-medium"
-              >
-                {isSignUp ? t("auth.signIn") : t("auth.signUp")}
-              </button>
-            </p>
+          <div className="mt-4 pt-4 border-t border-border space-y-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full text-xs font-semibold uppercase tracking-wider border-accent/40 text-accent hover:bg-accent/10"
+              onClick={() => {
+                demoLogin();
+                navigate("/");
+              }}
+            >
+              🚀 One-Click Demo Login (For Reviewers)
+            </Button>
+
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">
+                {isSignUp ? t("auth.haveAccount") : t("auth.noAccount")}{" "}
+                <button
+                  onClick={() => {
+                    setIsSignUp(!isSignUp);
+                    setErrors({});
+                  }}
+                  className="text-accent hover:underline font-medium"
+                >
+                  {isSignUp ? t("auth.signIn") : t("auth.signUp")}
+                </button>
+              </p>
+            </div>
           </div>
         </div>
 

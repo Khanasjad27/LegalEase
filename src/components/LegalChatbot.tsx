@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { storageService } from "@/services/storageService";
+import { analyzeLegalChat, getAiConfig } from "@/services/aiService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage, Language } from "@/contexts/LanguageContext";
 
@@ -26,7 +27,7 @@ const LegalChatbot = () => {
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -51,21 +52,19 @@ const LegalChatbot = () => {
     const load = () => {
       try {
         const vs = window.speechSynthesis.getVoices() || [];
-        setVoices(vs);
-        setVoicesLoaded(true);
-        // Log available voices for debugging
-        console.log(`Loaded ${vs.length} voices:`, vs.map(v => `${v.name} (${v.lang})`));
-        
-        // If user hasn't chosen a voice, pick best available for language
-        if (!selectedVoiceURI) {
-          const best = getBestVoiceForLanguage(language);
-          if (best) {
-            setSelectedVoiceURI(best.voiceURI || best.name || null);
-            console.log(`Selected best voice for ${language}:`, best.name);
+        if (vs.length > 0) {
+          setVoices(vs);
+          setVoicesLoaded(true);
+          
+          if (!selectedVoiceURI) {
+            const best = getBestVoiceForLanguage(language);
+            if (best) {
+              setSelectedVoiceURI(best.voiceURI || best.name || null);
+            }
           }
         }
       } catch (e) {
-        console.error("Failed to load voices:", e);
+        // Voice loading is non-critical fallback
       }
     };
 
@@ -141,33 +140,24 @@ const LegalChatbot = () => {
   };
 
   const suggestedQuestions = [
-    "What are my rights as a tenant?",
-    "How do I file a consumer complaint?",
-    "What should I do if I'm scammed online?",
-    "How do I get a police FIR registered?",
+    t("chat.question1"),
+    t("chat.question2"),
+    t("chat.question3"),
+    t("chat.question4"),
   ];
 
-  // Load chat history for logged-in users
-  const loadChatHistory = useCallback(async () => {
-    if (!user) return;
-    
+  // Load chat history
+  const loadChatHistory = useCallback(() => {
     setIsLoadingHistory(true);
     try {
-      const { data, error } = await supabase
-        .from("chat_messages")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true });
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
+      const stored = storageService.getChatMessages(user?.id);
+      if (stored && stored.length > 0) {
         setMessages(
-          data.map((msg) => ({
+          stored.map((msg) => ({
             id: msg.id,
-            role: msg.role as "user" | "assistant",
+            role: msg.role,
             content: msg.content,
-            timestamp: new Date(msg.created_at),
+            timestamp: new Date(msg.timestamp),
           }))
         );
       }
@@ -192,16 +182,10 @@ const LegalChatbot = () => {
     }
   }, [messages]);
 
-  // Save message to database
+  // Save message to storage
   const saveMessage = async (role: "user" | "assistant", content: string) => {
-    if (!user) return;
-    
     try {
-      await supabase.from("chat_messages").insert({
-        user_id: user.id,
-        role,
-        content,
-      });
+      storageService.saveChatMessage({ role, content }, user?.id);
     } catch (error) {
       console.error("Failed to save message:", error);
     }
@@ -405,26 +389,8 @@ const LegalChatbot = () => {
         content: m.content,
       }));
 
-      const { data, error } = await supabase.functions.invoke("analyze-legal", {
-        body: { 
-          type: "chat", 
-          content: textToSend,
-          history: conversationHistory 
-        },
-      });
+      const assistantContent = await analyzeLegalChat(textToSend, conversationHistory, language);
 
-      if (error) throw error;
-
-      if (data.error) {
-        toast({
-          title: "Chat Error",
-          description: data.error,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const assistantContent = data.result || "I apologize, but I couldn't process your request. Please try again.";
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
@@ -434,14 +400,14 @@ const LegalChatbot = () => {
 
       setMessages((prev) => [...prev, assistantMessage]);
       
-      // Save assistant message to database
+      // Save assistant message to storage
       await saveMessage("assistant", assistantContent);
       if (speak) speakText(assistantContent);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Chat error:", error);
       toast({
         title: "Something went wrong",
-        description: "Please try again in a moment.",
+        description: error.message || "Please try again in a moment.",
         variant: "destructive",
       });
     } finally {
@@ -450,19 +416,14 @@ const LegalChatbot = () => {
   };
 
   const handleReset = async () => {
-    // Delete chat history from database
-    if (user) {
-      try {
-        await supabase
-          .from("chat_messages")
-          .delete()
-          .eq("user_id", user.id);
-      } catch (error) {
-        console.error("Failed to clear chat history:", error);
-      }
-    }
+    // Delete chat history
+    storageService.clearChatMessages(user?.id);
     setMessages([]);
     setInput("");
+    toast({
+      title: "Chat Reset",
+      description: "Chat history has been cleared.",
+    });
   };
 
   return (
@@ -539,7 +500,7 @@ const LegalChatbot = () => {
           {messages.length > 0 && (
             <Button variant="ghost" size="sm" onClick={handleReset} className="gap-1">
               <RotateCcw className="w-4 h-4" />
-              New Chat
+              {t("chat.newChat")}
             </Button>
           )}
         </div>
@@ -554,10 +515,10 @@ const LegalChatbot = () => {
                 <Bot className="w-8 h-8 text-accent" />
               </div>
               <h4 className="text-lg font-medium text-foreground mb-2">
-                How can I help you today?
+                {t("chat.welcome")}
               </h4>
               <p className="text-sm text-muted-foreground mb-6 max-w-sm">
-                Ask me about tenant rights, consumer complaints, scams, FIRs, or any legal topic relevant to India.
+                {t("chat.welcomeSubtitle")}
               </p>
               <div className="flex flex-wrap gap-2 justify-center max-w-md">
                 {suggestedQuestions.map((question) => (
@@ -683,7 +644,7 @@ const LegalChatbot = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-          placeholder="Type your legal question..."
+          placeholder={t("chat.placeholder")}
           disabled={isLoading}
           className="flex-1 h-12 rounded-xl border-2 border-border focus:border-accent"
         />
@@ -714,7 +675,7 @@ const LegalChatbot = () => {
 
       {/* Disclaimer */}
       <p className="text-xs text-muted-foreground text-center mt-3">
-        AI provides general guidance only. Consult a lawyer for legal advice.
+        {t("chat.disclaimer")}
       </p>
     </div>
   );

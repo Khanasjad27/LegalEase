@@ -1,6 +1,4 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
 
 export type Language = "en" | "hi" | "mr";
 
@@ -57,185 +55,346 @@ export const translations: Translations = {
 
   // ===== INDEX PAGE =====
   "index.hero.badge": {
-    en: "Designed for India's Youth (18-30)",
-    hi: "भारत के युवाओं के लिए डिज़ाइन किया गया (18-30)",
-    mr: "भारतातील तरुणांसाठी डिझाइन केलेले (18-30)",
+    en: "AI Legal Intelligence for Indian Citizens & Youth (18-30)",
+    hi: "भारतीय नागरिकों और युवाओं (18-30) के लिए AI कानूनी सहायता",
+    mr: "भारतीय नागरिक आणि तरुणांसाठी (18-30) AI कायदेशीर बुद्धिमत्ता",
   },
-  "index.hero.title1": {
-    en: "Legal help doesn't have to be",
-    hi: "कानूनी मदद",
-    mr: "कायदेशीर मदत",
+  "index.hero.title": {
+    en: "Legal guidance that makes sense.",
+    hi: "कानूनी मार्गदर्शन जो समझ में आए।",
+    mr: "समजण्यास सोपे कायदेशीर मार्गदर्शन.",
   },
-  "index.hero.title2": {
-    en: "confusing or scary.",
-    hi: "जटिल नहीं होनी चाहिए।",
-    mr: "गोंधळात टाकणारी नसावी.",
-  },
-  "index.hero.title3": {
-    en: "We make it simple and practical.",
-    hi: "हम इसे आसान बनाते हैं।",
-    mr: "आम्ही ते सोपे करतो.",
+  "index.hero.titleAccent": {
+    en: "Without fear or jargon.",
+    hi: "बिना किसी डर या कानूनी जटिलता के।",
+    mr: "भीती किंवा क्लिष्टतेशिवाय.",
   },
   "index.hero.description": {
-    en: "Overwhelmed by a legal problem? You're not alone. We explain your situation in plain words and show clear next steps you can actually follow.",
-    hi: "कानूनी समस्या से परेशान हैं? आप अकेले नहीं हैं। LegalEase आपको आपकी स्थिति समझने और सही कदम उठाने में मदद करता है — बिना किसी डर या भ्रम के।",
-    mr: "कायदेशीर समस्येने त्रस्त आहात? तुम्ही एकटे नाही आहात. LegalEase तुम्हाला तुमची परिस्थिती समजून घेण्यास आणि योग्य पुढील पावले उचलण्यास मदत करते — भीती किंवा गोंधळाशिवाय.",
+    en: "Navigate tenancy disputes, consumer refunds, cyber fraud, and police procedures with instant AI-powered statutory roadmaps under Indian Law.",
+    hi: "भारतीय कानून के तहत तुरंत AI-संचालित कानूनी रोडमैप के साथ किरायेदारी विवाद, उपभोक्ता धनवापसी, साइबर धोखाधड़ी और पुलिस प्रक्रियाओं का समाधान पाएं।",
+    mr: "भारतीय कायद्यानुसार झटपट AI-सक्षम कायदेशीर रोडमॅपसह भाडेकरू वाद, ग्राहक परतावा, सायबर फसवणूक आणि पोलीस प्रक्रिया सहज सोडवा.",
   },
-  "index.hero.cta": {
-    en: "Start a free chat",
-    hi: "कानूनी सहायता प्राप्त करें",
-    mr: "कायदेशीर मदत मिळवा",
+  "index.hero.searchPlaceholder": {
+    en: "Describe your legal situation (e.g. Landlord refusing deposit)...",
+    hi: "अपनी कानूनी स्थिति का विवरण दें (जैसे: मकान मालिक जमा राशि नहीं लौटा रहा)...",
+    mr: "तुमची कायदेशीर परिस्थिती सांगा (उदा. मकानमालक डिपॉझिट परत करत नाही)...",
   },
-  "index.hero.learnMore": {
-    en: "See How It Works",
-    hi: "जानें यह कैसे काम करता है",
-    mr: "हे कसे कार्य करते ते जाणून घ्या",
+  "index.hero.getAdvice": {
+    en: "Get Advice",
+    hi: "सलाह प्राप्त करें",
+    mr: "सल्ला मिळवा",
   },
-  "index.reassurance.title": {
-    en: "We get it — legal issues feel heavy",
-    hi: "हम समझते हैं आप कैसा महसूस करते हैं",
-    mr: "तुम्हाला कसे वाटते ते आम्ही समजतो",
+  "index.hero.tryAsking": {
+    en: "Try asking:",
+    hi: "उदाहरण प्रश्न:",
+    mr: "हे विचारून पहा:",
   },
-  "index.reassurance.subtitle": {
-    en: "Problems with landlords, scams, or contracts can feel overwhelming. We break things down so you know what to do next.",
-    hi: "कानूनी समस्याएं डरावनी और अकेलापन महसूस करा सकती हैं। लेकिन अपने विकल्पों को समझना फिर से नियंत्रण में महसूस करने का पहला कदम है।",
-    mr: "कायदेशीर समस्या भयावह आणि एकटेपणाची वाटू शकतात. पण तुमचे पर्याय समजून घेणे ही पुन्हा नियंत्रणात असल्यासारखे वाटण्याची पहिली पायरी आहे.",
+  "index.hero.sample1": {
+    en: "Landlord withholding ₹40k deposit",
+    hi: "मकान मालिक ₹40,000 की जमा राशि नहीं दे रहा",
+    mr: "मकानमालक ₹40 हजार डिपॉझिट अडवून ठेवत आहे",
   },
-  "index.reassurance.notAlone.title": {
-    en: "You're Not Alone",
-    hi: "आप अकेले नहीं हैं",
-    mr: "तुम्ही एकटे नाही",
+  "index.hero.sample2": {
+    en: "Suspicious job offer on Telegram",
+    hi: "टेलीग्राम पर संदिग्ध नौकरी का प्रस्ताव",
+    mr: "टेलिग्रामवर संशयास्पद नोकरीची ऑफर",
   },
-  "index.reassurance.notAlone.description": {
-    en: "Many young people face similar problems — you're not the only one. We'll help you find clear, doable steps.",
-    hi: "हजारों भारतीय युवा हर दिन इसी तरह की समस्याओं का सामना करते हैं। हम आपको उनसे निपटने में मदद करने के लिए यहां हैं।",
-    mr: "हजारो भारतीय तरुणांना दररोज अशाच समस्यांना तोंड द्यावे लागते. त्यांना मार्गदर्शन करण्यासाठी आम्ही येथे आहोत.",
+  "index.hero.sample3": {
+    en: "Police refusing to file FIR",
+    hi: "पुलिस एफआईआर दर्ज करने से मना कर रही है",
+    mr: "पोलीस एफआयआर नोंदवण्यास नकार देत आहेत",
   },
-  "index.reassurance.noJudgment.title": {
-    en: "No Judgment Here",
-    hi: "यहां कोई आलोचना नहीं",
-    mr: "येथे कोणताही निर्णय नाही",
+  "index.hero.sample4": {
+    en: "Defective phone refund on Amazon",
+    hi: "अमेज़न पर खराब फोन का रिफंड नहीं मिल रहा",
+    mr: "अ‍ॅमेझॉनवर सदोष फोनचा परतावा",
   },
-  "index.reassurance.noJudgment.description": {
-    en: "No blame or judgement — just straightforward explanations and steps you can take.",
-    hi: "चाहे वह स्कैम हो, विवाद हो, या भ्रम — हम आपको छोटा महसूस कराए बिना समझने में मदद करते हैं।",
-    mr: "स्कॅम असो, वाद असो किंवा गोंधळ — आम्ही तुम्हाला लहान वाटू न देता समजून घेण्यास मदत करतो.",
+  "index.hero.commandCenter": {
+    en: "Open AI Legal Command Center",
+    hi: "AI कानूनी सहायता केंद्र खोलें",
+    mr: "AI कायदेशीर कमांड सेंटर उघडा",
   },
-  "index.reassurance.clearSteps.title": {
-    en: "Clear Next Steps",
-    hi: "स्पष्ट अगले कदम",
-    mr: "स्पष्ट पुढील पावले",
+  "index.hero.browseDrafts": {
+    en: "Browse Free Legal Drafts",
+    hi: "मुफ्त कानूनी ड्राफ्ट देखें",
+    mr: "मोफत कायदेशीर मसुदे पहा",
   },
-  "index.reassurance.clearSteps.description": {
-    en: "We turn legal jargon into clear, step-by-step actions you can follow right away.",
-    hi: "हम जटिल कानूनी मामलों को सरल, कार्यान्वयन योग्य कदमों में बांटते हैं जिन्हें आप वास्तव में अपना सकते हैं।",
-    mr: "आम्ही जटिल कायदेशीर बाबी सोप्या, अंमलबजावणीयोग्य पायऱ्यांमध्ये मोडतो ज्या तुम्ही खरोखर अनुसरण करू शकता.",
+
+  // ===== METRICS STRIP =====
+  "index.metrics.statutesIndexed": {
+    en: "Indian Statutes Indexed",
+    hi: "भारतीय कानून अनुक्रमित",
+    mr: "भारतीय कायदे समाविष्ट",
   },
-  "index.howItWorks.title": {
-    en: "How LegalEase Works",
-    hi: "LegalEase कैसे काम करता है",
-    mr: "LegalEase कसे कार्य करते",
+  "index.metrics.updatedCode": {
+    en: "Updated Criminal Code",
+    hi: "अद्यतनित आपराधिक संहिता (BNS)",
+    mr: "अद्ययावत फौजदारी कायदा (BNS)",
   },
-  "index.howItWorks.subtitle": {
-    en: "Three quick steps to understand what's happening and what to do next",
-    hi: "अपनी कानूनी स्थिति को बेहतर समझने के तीन आसान कदम",
-    mr: "तुमची कायदेशीर परिस्थिती चांगल्या प्रकारे समजून घेण्यासाठी तीन सोप्या पायऱ्या",
+  "index.metrics.clientSide": {
+    en: "100% Client-Side",
+    hi: "100% क्लाइंट-साइड",
+    mr: "100% क्लायंट-साइड",
   },
-  "index.howItWorks.step1.title": {
-    en: "Tell us what happened",
-    hi: "हमें बताएं क्या हुआ",
-    mr: "आम्हाला सांगा काय झाले",
+  "index.metrics.zeroRetention": {
+    en: "Zero Data Retention",
+    hi: "शून्य डेटा प्रतिधारण",
+    mr: "शून्य डेटा साठवणूक",
   },
-  "index.howItWorks.step1.description": {
-    en: "Search for your issue, paste a suspicious message, or upload a document you can't make sense of.",
-    hi: "अपनी समस्या खोजें, संदिग्ध संदेश स्कैन करें, या जो दस्तावेज़ आप नहीं समझते उसे अपलोड करें।",
-    mr: "तुमची समस्या शोधा, संशयास्पद संदेश स्कॅन करा किंवा तुम्हाला समजत नसलेला दस्तऐवज अपलोड करा.",
+  "index.metrics.languages": {
+    en: "3 Languages",
+    hi: "3 भाषाएं",
+    mr: "3 भाषा",
   },
-  "index.howItWorks.step2.title": {
-    en: "Get clarity instantly",
-    hi: "तुरंत स्पष्टता पाएं",
-    mr: "त्वरित स्पष्टता मिळवा",
+  "index.metrics.languageList": {
+    en: "English, हिन्दी & मराठी",
+    hi: "अंग्रेजी, हिन्दी और मराठी",
+    mr: "इंग्रजी, हिंदी आणि मराठी",
   },
-  "index.howItWorks.step2.description": {
-    en: "We explain the problem in plain words, why it matters, and what realistic options you have.",
-    hi: "हम सरल शब्दों में समझाते हैं कि समस्या क्या है, यह क्यों मायने रखती है, और आपके विकल्प क्या हैं।",
-    mr: "आम्ही सोप्या शब्दात समजावून सांगतो की समस्या काय आहे, ती का महत्त्वाची आहे आणि तुमचे पर्याय काय आहेत.",
+
+  // ===== PILLARS / CORE CAPABILITIES =====
+  "index.pillars.badge": {
+    en: "Core Capabilities",
+    hi: "मुख्य क्षमताएं",
+    mr: "प्रमुख क्षमता",
   },
-  "index.howItWorks.step3.title": {
-    en: "Take the right next step",
-    hi: "सही अगला कदम उठाएं",
-    mr: "योग्य पुढील पाऊल उचला",
+  "index.pillars.title": {
+    en: "Everything you need to protect your legal rights",
+    hi: "अपने कानूनी अधिकारों की रक्षा के लिए सब कुछ",
+    mr: "तुमच्या कायदेशीर हक्कांचे रक्षण करण्यासाठी सर्व काही",
   },
-  "index.howItWorks.step3.description": {
-    en: "Follow a short action plan, use our templates, or find local help if the issue needs it.",
-    hi: "हमारे मार्गदर्शित कदमों का पालन करें, हमारे टेम्पलेट्स का उपयोग करें, या जरूरत पड़ने पर संसाधनों से जुड़ें।",
-    mr: "आमच्या मार्गदर्शित पायऱ्यांचे अनुसरण करा, आमच्या टेम्पलेट्सचा वापर करा किंवा आवश्यक असल्यास संसाधनांशी जोडणी करा.",
+  "index.pillars.desc": {
+    en: "Purpose-built tools designed for the practical challenges young Indians face every day.",
+    hi: "भारतीय युवाओं द्वारा रोज सामना की जाने वाली व्यावहारिक चुनौतियों के लिए निर्मित विशेष उपकरण।",
+    mr: "भारतीय तरुणांना दररोज भेडसावणाऱ्या व्यावहारिक आव्हानांसाठी तयार केलेली विशेष साधने.",
   },
-  "index.howItWorks.learnMore": {
-    en: "See How It Works",
-    hi: "हमारे दृष्टिकोण के बारे में और जानें",
-    mr: "आमच्या दृष्टिकोनाबद्दल अधिक जाणून घ्या",
+  "index.pillars.advisor.title": {
+    en: "Interactive Legal Advisor",
+    hi: "इंटरैक्टिव कानूनी सलाहकार",
+    mr: "संवादी कायदेशीर सल्लागार",
   },
+  "index.pillars.advisor.badge": {
+    en: "Real-time AI",
+    hi: "रीयल-टाइम AI",
+    mr: "रिअल-टाइम AI",
+  },
+  "index.pillars.advisor.desc": {
+    en: "Conversational guidance covering Indian law. Includes voice input and text-to-speech reading in English, Hindi, and Marathi.",
+    hi: "भारतीय कानून पर संवादात्मक मार्गदर्शन। अंग्रेजी, हिंदी और मराठी में वॉयस इनपुट और टेक्स्ट-टू-स्पीच शामिल।",
+    mr: "भारतीय कायद्यावर संवादात्मक मार्गदर्शन. इंग्रजी, हिंदी आणि मराठीमध्ये व्हॉइस इनपुट आणि टेक्स्ट-टू-स्पीच वाचन समाविष्ट.",
+  },
+  "index.pillars.advisor.cta": {
+    en: "Launch Chatbot",
+    hi: "चैटबॉट शुरू करें",
+    mr: "चॅटबॉट सुरू करा",
+  },
+  "index.pillars.search.title": {
+    en: "Statutory Issue Diagnosis",
+    hi: "कानूनी समस्या निदान",
+    mr: "कायदेशीर समस्या निदान",
+  },
+  "index.pillars.search.badge": {
+    en: "Action Roadmap",
+    hi: "कार्रवाई रोडमैप",
+    mr: "कृती रोडमॅप",
+  },
+  "index.pillars.search.desc": {
+    en: "Input any legal dispute in plain language. Generates instant step-by-step remedies, applicable Acts (BNS, IT Act, CPA), and urgency level.",
+    hi: "सरल भाषा में कोई भी कानूनी विवाद दर्ज करें। तुरंत चरण-दर-चरण उपाय, लागू अधिनियम (BNS, IT Act, CPA) और तात्कालिकता स्तर प्राप्त करें।",
+    mr: "कोणताही कायदेशीर वाद सोप्या भाषेत प्रविष्ट करा. झटपट टप्प्याटप्प्याने उपाय, लागू कायदे (BNS, IT Act, CPA) आणि निकडीची पातळी मिळवा.",
+  },
+  "index.pillars.search.cta": {
+    en: "Diagnose Issue",
+    hi: "समस्या का विश्लेषण करें",
+    mr: "समस्येचे विश्लेषण करा",
+  },
+  "index.pillars.radar.title": {
+    en: "Scam & Cyber Fraud Radar",
+    hi: "स्कैम और साइबर धोखाधड़ी रडार",
+    mr: "स्कॅम आणि सायबर फसवणूक रडार",
+  },
+  "index.pillars.radar.badge": {
+    en: "Threat Score 0-100",
+    hi: "खतरा स्कोर 0-100",
+    mr: "धोका गुण 0-100",
+  },
+  "index.pillars.radar.desc": {
+    en: "Paste suspicious WhatsApp offers, SMS links, or job tasks. Receive threat ratings, manipulation tactics, and direct 1930 reporting links.",
+    hi: "संदिग्ध व्हाट्सएप ऑफर, एसएमएस लिंक या नौकरी के टास्क पेस्ट करें। खतरा रेटिंग, धोखाधड़ी के तरीके और 1930 पर सीधी रिपोर्टिंग लिंक पाएं।",
+    mr: "संशयास्पद व्हॉट्सअ‍ॅप ऑफर्स, एसएमएस लिंक्स किंवा नोकरीचे टास्क पेस्ट करा. धोका रेटिंग, फसवेगिरीचे मार्ग आणि 1930 वर थेट तक्रार लिंक मिळवा.",
+  },
+  "index.pillars.radar.cta": {
+    en: "Scan Message",
+    hi: "संदेश स्कैन करें",
+    mr: "संदेश स्कॅन करा",
+  },
+  "index.pillars.contract.title": {
+    en: "Contract & Agreement Intelligence",
+    hi: "अनुबंध व समझौता विश्लेषण",
+    mr: "करार आणि दस्तऐवज विश्लेषण",
+  },
+  "index.pillars.contract.badge": {
+    en: "Risk Analyzer",
+    hi: "जोखिम विश्लेषक",
+    mr: "जोखीम विश्लेषक",
+  },
+  "index.pillars.contract.desc": {
+    en: "Upload or paste rental agreements, employment offers, or NDAs. Detects one-sided clauses, hidden penalties, and rights before signing.",
+    hi: "किराया समझौते, रोजगार प्रस्ताव या एनडीए अपलोड करें। हस्ताक्षर करने से पहले एकतरफा शर्तें, छुपे जुर्माने और अपने अधिकार पहचानें।",
+    mr: "भाडे करार, नोकरीच्या ऑफर्स किंवा NDA अपलोड करा. स्वाक्षरी करण्यापूर्वी एकतर्फी अटी, छुपे दंड आणि तुमचे हक्क ओळखा.",
+  },
+  "index.pillars.contract.cta": {
+    en: "Review Document",
+    hi: "दस्तावेज़ की समीक्षा करें",
+    mr: "दस्तऐवज तपासा",
+  },
+
+  // ===== TECH STACK SHOWCASE =====
+  "index.tech.badge": {
+    en: "Full-Stack Architecture & Engineering",
+    hi: "फुल-स्टैक आर्किटेक्चर और इंजीनियरिंग",
+    mr: "फुल-स्टॅक आर्किटेक्चर आणि इंजिनिअरिंग",
+  },
+  "index.tech.title": {
+    en: "Engineered for Independence, Speed & Reliability",
+    hi: "स्वायत्तता, गति और विश्वसनीयता के लिए निर्मित",
+    mr: "स्वायत्तता, गती आणि विश्वासार्हतेसाठी तयार केलेले",
+  },
+  "index.tech.desc": {
+    en: "Built without third-party vendor lock-in. Powered by universal client-side LLM connectivity with offline resilience.",
+    hi: "बिना किसी तृतीय-पक्ष विक्रेता निर्भरता के निर्मित। ऑफ़लाइन कार्यक्षमता के साथ सार्वभौमिक क्लाइंट-साइड LLM कनेक्टिविटी द्वारा संचालित।",
+    mr: "कोणत्याही तृतीय-पक्ष विक्रेत्याच्या अवलंबित्वाशिवाय तयार केलेले. ऑफलाइन क्षमतेसह युनिव्हर्सल क्लायंट-साइड LLM कनेक्टिव्हिटीद्वारे समर्थित.",
+  },
+  "index.tech.card1.title": {
+    en: "Multi-Provider AI Engine",
+    hi: "मल्टी-प्रोवाइडर AI इंजन",
+    mr: "मल्टी-प्रोव्हाइडर AI इंजिन",
+  },
+  "index.tech.card1.desc": {
+    en: "Connect your own Google Gemini, OpenAI, or Groq API credentials with zero proxy lag, or use the built-in Indian Legal Knowledge graph offline.",
+    hi: "शून्य प्रॉक्सी अंतराल के साथ अपने स्वयं के Google Gemini, OpenAI या Groq क्रेडेंशियल्स कनेक्ट करें, या ऑफ़लाइन भारतीय कानूनी ज्ञान इंजन का उपयोग करें।",
+    mr: "शून्य प्रॉक्सी विलंबासह तुमचे स्वतःचे Google Gemini, OpenAI किंवा Groq क्रेडेंशियल्स कनेक्ट करा, किंवा ऑफलाइन भारतीय कायदेशीर ज्ञान इंजिन वापरा.",
+  },
+  "index.tech.card2.title": {
+    en: "Local-First Persistence",
+    hi: "लोकल-फर्स्ट डेटा सुरक्षा",
+    mr: "लोकल-फर्स्ट डेटा सुरक्षितता",
+  },
+  "index.tech.card2.desc": {
+    en: "No external database required. Chat history, document analyses, and bookmarks persist directly in your browser with full JSON export.",
+    hi: "किसी बाहरी डेटाबेस की आवश्यकता नहीं। चैट इतिहास, दस्तावेज़ विश्लेषण और बुकमार्क पूर्ण JSON निर्यात के साथ सीधे आपके ब्राउज़र में सुरक्षित रहते हैं।",
+    mr: "कोणत्याही बाह्य डेटाबेसची आवश्यकता नाही. चॅट इतिहास, दस्तऐवज विश्लेषण आणि बुकमार्क पूर्ण JSON निर्यातीसह थेट तुमच्या ब्राउझरमध्ये सुरक्षित राहतात.",
+  },
+  "index.tech.card3.title": {
+    en: "Multilingual Speech Synthesis",
+    hi: "बहुभाषी वाक् संश्लेषण",
+    mr: "बहुभाषिक व्हॉइस संश्लेषण",
+  },
+  "index.tech.card3.desc": {
+    en: "Integrated Web Speech API with regional dialect heuristics supporting natural voice narration in English, Hindi, and Marathi.",
+    hi: "अंग्रेजी, हिंदी और मराठी में प्राकृतिक आवाज कथन का समर्थन करने वाले क्षेत्रीय बोली अनुमानों के साथ एकीकृत वेब स्पीच एपीआई।",
+    mr: "इंग्रजी, हिंदी आणि मराठीमध्ये नैसर्गिक आवाज वाचनास समर्थन देणाऱ्या प्रादेशिक उच्चार वैशिष्ट्यांसह समाविष्ट वेब स्पीच API.",
+  },
+
+  // ===== COMMON ISSUES =====
   "index.issues.title": {
     en: "Common Issues We Help With",
     hi: "सामान्य समस्याएं जिनमें हम मदद करते हैं",
     mr: "आम्ही ज्या सामान्य समस्यांमध्ये मदत करतो",
   },
   "index.issues.subtitle": {
-    en: "Common legal problems young people actually face — explained simply",
-    hi: "भारत के युवाओं द्वारा सामना की जाने वाली वास्तविक समस्याएं — सरलीकृत",
-    mr: "भारतातील तरुणांना भेडसावणाऱ्या वास्तविक समस्या — सोप्या केल्या",
+    en: "Clear explanations of the laws that affect your everyday life.",
+    hi: "दैनिक जीवन को प्रभावित करने वाले कानूनों की सरल और स्पष्ट व्याख्या।",
+    mr: "तुमच्या दैनंदिन जीवनावर परिणाम करणाऱ्या कायद्यांचे सोपे आणि स्पष्ट स्पष्टीकरण.",
   },
   "index.issues.rent": {
-    en: "Rent & Deposit Disputes",
-    hi: "किराया और जमा विवाद",
-    mr: "भाडे आणि डिपॉझिट वाद",
+    en: "Rent Disputes",
+    hi: "किराया विवाद",
+    mr: "भाडे वाद",
   },
   "index.issues.scams": {
-    en: "Online Scams & Fraud",
-    hi: "ऑनलाइन स्कैम और धोखाधड़ी",
-    mr: "ऑनलाइन स्कॅम आणि फसवणूक",
+    en: "Online Scams",
+    hi: "ऑनलाइन स्कैम",
+    mr: "ऑनलाइन स्कॅम",
   },
   "index.issues.jobs": {
-    en: "Fake Job Offers",
-    hi: "नकली नौकरी के प्रस्ताव",
-    mr: "बनावट नोकरीच्या ऑफर",
+    en: "Job Fraud",
+    hi: "नौकरी धोखाधड़ी",
+    mr: "नोकरी फसवणूक",
   },
   "index.issues.consumer": {
-    en: "Consumer Complaints",
-    hi: "उपभोक्ता शिकायतें",
-    mr: "ग्राहक तक्रारी",
+    en: "Consumer Rights",
+    hi: "उपभोक्ता अधिकार",
+    mr: "ग्राहक हक्क",
   },
   "index.issues.fir": {
-    en: "FIR & Police Matters",
-    hi: "FIR और पुलिस मामले",
-    mr: "FIR आणि पोलीस प्रकरणे",
+    en: "Police & FIR",
+    hi: "पुलिस और FIR",
+    mr: "पोलीस आणि FIR",
   },
   "index.issues.contracts": {
-    en: "Contract Confusion",
-    hi: "अनुबंध संबंधी भ्रम",
-    mr: "करार संबंधी गोंधळ",
+    en: "Contracts & NDAs",
+    hi: "अनुबंध व समझौते",
+    mr: "करार आणि कायदेशीर दस्तऐवज",
   },
-  "index.issues.explore": {
-    en: "Explore All Topics",
-    hi: "सभी विषय देखें",
-    mr: "सर्व विषय पहा",
+  "index.issues.allModules": {
+    en: "Browse All 8 Topic Modules",
+    hi: "सभी 8 विषय मॉड्यूल देखें",
+    mr: "सर्व 8 विषय मॉड्यूल पहा",
   },
-  "index.cta.title": {
-    en: "Ready to get clear about your situation?",
-    hi: "अपनी स्थिति समझने के लिए तैयार हैं?",
-    mr: "तुमची परिस्थिती समजून घेण्यास तयार आहात?",
+
+  // ===== FOOTER =====
+  "footer.tagline": {
+    en: "Legal help shouldn't be confusing. We make it simple for India's youth.",
+    hi: "कानूनी मदद भ्रमित करने वाली नहीं होनी चाहिए। हम इसे भारत के युवाओं के लिए सरल बनाते हैं।",
+    mr: "कायदेशीर मदत गोंधळात टाकणारी नसावी. आम्ही ती भारतातील तरुणांसाठी सोपी करतो.",
   },
-  "index.cta.subtitle": {
-    en: "Start with a free, confidential chat. We'll give simple, practical steps you can try right away.",
-    hi: "स्पष्टता की ओर पहला कदम उठाएं। यह मुफ्त, गोपनीय और सिर्फ आपके लिए डिज़ाइन किया गया है।",
-    mr: "स्पष्टतेकडे पहिले पाऊल टाका. हे विनामूल्य, गोपनीय आणि फक्त तुमच्यासाठी डिझाइन केलेले आहे.",
+  "footer.quickLinks": {
+    en: "Quick Links",
+    hi: "त्वरित लिंक्स",
+    mr: "जलद लिंक्स",
   },
-  "index.cta.button": {
-    en: "Get Help Now",
-    hi: "अभी कानूनी सहायता प्राप्त करें",
-    mr: "आता कायदेशीर मदत मिळवा",
+  "footer.commonIssues": {
+    en: "Common Issues",
+    hi: "सामान्य मुद्दे",
+    mr: "सामान्य समस्या",
   },
+  "footer.about": {
+    en: "About",
+    hi: "हमारे बारे में",
+    mr: "माहिती",
+  },
+  "footer.ourStory": {
+    en: "Our Story",
+    hi: "हमारी कहानी",
+    mr: "आमची गोष्ट",
+  },
+  "footer.clientFirst": {
+    en: "Client-First Architecture",
+    hi: "क्लाइंट-फर्स्ट आर्किटेक्चर",
+    mr: "क्लायंट-फर्स्ट आर्किटेक्चर",
+  },
+  "footer.openSource": {
+    en: "Open Source Initiative",
+    hi: "ओपन सोर्स पहल",
+    mr: "मुक्त स्रोत उपक्रम",
+  },
+  "footer.disclaimer": {
+    en: "Disclaimer: LegalEase provides guidance and clarity, not legal advice. For specific legal matters, please consult a qualified legal professional.",
+    hi: "अस्वीकरण: LegalEase केवल मार्गदर्शन और स्पष्टता प्रदान करता है, कानूनी सलाह नहीं। विशिष्ट कानूनी मामलों के लिए कृपया किसी योग्य वकील से परामर्श करें।",
+    mr: "अस्वीकरण: LegalEase केवळ मार्गदर्शन आणि स्पष्टता प्रदान करते, कायदेशीर सल्ला नाही. विशिष्ट कायदेशीर बाबींसाठी कृपया पात्र कायदेशीर व्यावसायिकाचा सल्ला घ्या.",
+  },
+  "footer.copyright": {
+    en: "© 2025 LegalEase. Designed for India's Youth.",
+    hi: "© 2025 LegalEase. भारत के युवाओं के लिए समर्पित।",
+    mr: "© 2025 LegalEase. भारतातील तरुणांसाठी समर्पित.",
+  },
+  "footer.madeFor": {
+    en: "Made with ❤️ for Indian Citizens",
+    hi: "भारतीय नागरिकों के लिए ❤️ से निर्मित",
+    mr: "भारतीय नागरिकांसाठी ❤️ सह तयार केले",
+  },
+
 
   // ===== TOPICS PAGE =====
   "topics.title": {
@@ -969,6 +1128,26 @@ export const translations: Translations = {
     hi: "नई चैट",
     mr: "नवीन चॅट",
   },
+  "chat.question1": {
+    en: "What are my rights as a tenant?",
+    hi: "किरायेदार के रूप में मेरे क्या अधिकार हैं?",
+    mr: "भाडेकरू म्हणून माझे काय हक्क आहेत?",
+  },
+  "chat.question2": {
+    en: "How do I file a consumer complaint?",
+    hi: "उपभोक्ता शिकायत कैसे दर्ज करें?",
+    mr: "ग्राहक तक्रार कशी दाखल करावी?",
+  },
+  "chat.question3": {
+    en: "What should I do if I'm scammed online?",
+    hi: "ऑनलाइन धोखाधड़ी होने पर क्या करें?",
+    mr: "ऑनलाइन फसवणूक झाल्यास काय करावे?",
+  },
+  "chat.question4": {
+    en: "How do I get a police FIR registered?",
+    hi: "पुलिस में FIR कैसे दर्ज करवाएं?",
+    mr: "पोलीस ठाण्यात FIR कशी नोंदवावी?",
+  },
   "chat.thinking": {
     en: "Thinking...",
     hi: "सोच रहा हूँ...",
@@ -1121,6 +1300,138 @@ export const translations: Translations = {
     hi: "विश्वसनीय और सुरक्षित",
     mr: "विश्वसनीय आणि सुरक्षित",
   },
+
+  // ===== ABOUT PAGE =====
+  "about.tag": {
+    en: "Legal-Tech Open Initiative • Designed for India",
+    hi: "लीगल-टेक ओपन इनिशिएटिव्ह • भारतासाठी डिझाइन केलेले",
+    mr: "लीगल-टेक ओपन इनिशिएटिव्ह • भारतासाठी डिझाइन केलेले",
+  },
+  "about.title": {
+    en: "About LegalEase",
+    hi: "लीगलईज़ के बारे में",
+    mr: "लीगलईजबद्दल",
+  },
+  "about.subtitle": {
+    en: "We started with a simple question: Why is understanding your legal rights so complicated? LegalEase is our answer — a platform that turns legal confusion into clarity, designed specifically for India's youth.",
+    hi: "हमने एक साधारण सवाल से शुरुआत की: अपने कानूनी अधिकारों को समझना इतना जटिल क्यों है? लीगलईज़ हमारा उत्तर है — एक ऐसा मंच जो कानूनी भ्रम को स्पष्टता में बदलता है, विशेष रूप से भारत के युवाओं के लिए डिज़ाइन किया गया है।",
+    mr: "आम्ही एका साध्या प्रश्नाने सुरुवात केली: तुमचे कायदेशीर अधिकार समजणे इतके गुंतागुंतीचे का आहे? लीगलईज हे आमचे उत्तर आहे — एक व्यासपीठ जे कायदेशीर संभ्रमाचे स्पष्टतेमध्ये रूपांतर करते, विशेषत: भारतातील तरुणांसाठी डिझाइन केलेले.",
+  },
+  "about.mission.title": {
+    en: "Our Mission",
+    hi: "हमारा उद्देश्य",
+    mr: "आमचे ध्येय",
+  },
+  "about.mission.desc": {
+    en: "To empower young Indians to understand their legal situations and take confident next steps — without fear, confusion, or jargon.",
+    hi: "युवा भारतीयों को उनकी कानूनी स्थितियों को समझने और बिना किसी डर, भ्रम या जटिल शब्दों के आत्मविश्वास से अगले कदम उठाने के लिए सशक्त बनाना।",
+    mr: "तरुण भारतीयांना त्यांची कायदेशीर परिस्थिती समजून घेण्यास आणि भीती, संभ्रम किंवा क्लिष्ट भाषेविना आत्मविश्वासाने पुढचे पाऊल उचलण्यास सक्षम करणे.",
+  },
+  "about.is.title": {
+    en: "What LegalEase IS",
+    hi: "लीगलईज़ क्या है",
+    mr: "लीगलईज काय आहे",
+  },
+  "about.is.item1": {
+    en: "A guidance platform for understanding legal issues",
+    hi: "कानूनी मुद्दों को समझने के लिए एक मार्गदर्शन मंच",
+    mr: "कायदेशीर समस्या समजून घेण्यासाठी एक मार्गदर्शन मंच",
+  },
+  "about.is.item2": {
+    en: "A step-by-step helper for taking the right next actions",
+    hi: "सही अगले कदम उठाने के लिए चरण-दर-चरण सहायक",
+    mr: "पुढील योग्य पावले उचलण्यासाठी टप्प्याटप्प्याने मदतगार",
+  },
+  "about.is.item3": {
+    en: "A resource for common templates and information",
+    hi: "सामान्य कानूनी टेम्पलेट्स और जानकारी का एक संसाधन",
+    mr: "सामान्य टेम्पलेट्स आणि माहितीसाठी एक संसाधन",
+  },
+  "about.is.item4": {
+    en: "A safe space to learn about your rights",
+    hi: "अपने अधिकारों के बारे में जानने के लिए एक सुरक्षित मंच",
+    mr: "आपल्या अधिकारांबद्दल जाणून घेण्यासाठी एक सुरक्षित जागा",
+  },
+  "about.isNot.title": {
+    en: "What LegalEase is NOT",
+    hi: "लीगलईज़ क्या नहीं है",
+    mr: "लीगलईज काय नाही",
+  },
+  "about.isNot.item1": {
+    en: "Not a replacement for professional legal advice",
+    hi: "पेशेवर कानूनी सलाह का विकल्प नहीं है",
+    mr: "व्यावसायिक कायदेशीर सल्ल्याचा पर्याय नाही",
+  },
+  "about.isNot.item2": {
+    en: "Not a law firm or legal service provider",
+    hi: "कोई कानूनी फर्म या कानूनी सेवा प्रदाता नहीं है",
+    mr: "कोणतीही लॉ फर्म किंवा कायदेशीर सेवा प्रदाता नाही",
+  },
+  "about.isNot.item3": {
+    en: "Not a guarantee of legal outcomes",
+    hi: "कानूनी परिणामों की कोई गारंटी नहीं है",
+    mr: "कायदेशीर परिणामांची कोणतीही हमी नाही",
+  },
+  "about.isNot.item4": {
+    en: "Not a substitute for consulting a lawyer when needed",
+    hi: "आवश्यकता पड़ने पर वकील से परामर्श करने का विकल्प नहीं है",
+    mr: "आवश्यकता असल्यास वकिलाचा सल्ला घेण्याचा पर्याय नाही",
+  },
+  "about.values.title": {
+    en: "Our Values",
+    hi: "हमारे मूल्य",
+    mr: "आमची मूल्ये",
+  },
+  "about.values.empathy": {
+    en: "Empathy First",
+    hi: "सहानुभूति सर्वोपरि",
+    mr: "सहानुभूती प्रथम",
+  },
+  "about.values.empathyDesc": {
+    en: "We understand that facing a legal issue can be scary. Our first priority is making you feel heard and supported.",
+    hi: "हम समझते हैं कि कानूनी समस्या का सामना करना डरावना हो सकता है। हमारी प्राथमिकता आपको समर्थित महसूस कराना है।",
+    mr: "आम्हाला समजते की कायदेशीर समस्येला सामोरे जाणे भीतीदायक असू शकते. आमचे पहिले प्राधान्य तुम्हाला ऐकून घेणे आणि आधार देणे आहे.",
+  },
+  "about.values.clarity": {
+    en: "Clarity Over Complexity",
+    hi: "जटिलता पर स्पष्टता",
+    mr: "गुंतागुंतीपेक्षा स्पष्टता",
+  },
+  "about.values.clarityDesc": {
+    en: "Legal systems are complex, but understanding them shouldn't be. We translate confusion into clear next steps.",
+    hi: "कानूनी प्रणालियाँ जटिल हैं, लेकिन उन्हें समझना जटिल नहीं होना चाहिए। हम भ्रम को स्पष्ट अगले कदमों में बदलते हैं।",
+    mr: "कायदेशीर यंत्रणा गुंतागुंतीची असते, पण ती समजून घेणे कठीण नसावे. आम्ही संभ्रमाचे स्पष्ट पावलांमध्ये रूपांतर करतो.",
+  },
+  "about.values.youth": {
+    en: "Youth-Centered",
+    hi: "युवा-केंद्रित",
+    mr: "तरुणांवर केंद्रित",
+  },
+  "about.values.youthDesc": {
+    en: "Built specifically for Indians aged 18-30 who are navigating legal challenges for the first time.",
+    hi: "विशेष रूप से 18-30 वर्ष के भारतीयों के लिए निर्मित जो पहली बार कानूनी चुनौतियों का सामना कर रहे हैं।",
+    mr: "विशेषत: 18-30 वयोगटातील भारतीयांसाठी बनवलेले जे पहिल्यांदाच कायदेशीर आव्हानांना सामोरे जात आहेत.",
+  },
+  "about.values.action": {
+    en: "Action-Oriented",
+    hi: "क्रिया-उन्मुख",
+    mr: "कृती-केंद्रित",
+  },
+  "about.values.actionDesc": {
+    en: "We don't just explain—we guide you to specific, practical actions you can take right now.",
+    hi: "हम सिर्फ समझाते नहीं हैं—हम आपको विशिष्ट, व्यावहारिक कार्यों के लिए मार्गदर्शन करते हैं जो आप अभी कर सकते हैं।",
+    mr: "आम्ही फक्त समजावून सांगत नाही—आम्ही तुम्हाला अशा विशिष्ट आणि व्यावहारिक कृतींचे मार्गदर्शन करतो ज्या तुम्ही आत्ता करू शकता.",
+  },
+  "about.cta.title": {
+    en: "Ready to understand your situation?",
+    hi: "अपनी कानूनी स्थिति को समझने के लिए तैयार हैं?",
+    mr: "तुमची कायदेशीर परिस्थिती समजून घेण्यास तयार आहात?",
+  },
+  "about.cta.desc": {
+    en: "Take the first step towards clarity. It's what we built LegalEase for.",
+    hi: "स्पष्टता की दिशा में पहला कदम उठाएं। हमने इसी के लिए लीगलईज़ बनाया है।",
+    mr: "स्पष्टतेच्या दिशेने पहिले पाऊल उचला. आम्ही यासाठीच लीगलईज तयार केले आहे.",
+  },
 };
 
 interface LanguageContextType {
@@ -1136,64 +1447,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     const saved = localStorage.getItem("legalease-language");
     return (saved as Language) || "en";
   });
-  const [user, setUser] = useState<User | null>(null);
 
-  // Listen for auth state changes
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setUser(session?.user ?? null);
-      }
-    );
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Load language preference from database for logged-in users
-  const loadLanguagePreference = useCallback(async () => {
-    if (!user) return;
-    
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("preferred_language")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (error) throw error;
-      
-      if (data?.preferred_language) {
-        setLanguageState(data.preferred_language as Language);
-        localStorage.setItem("legalease-language", data.preferred_language);
-      }
-    } catch (error) {
-      console.error("Failed to load language preference:", error);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    loadLanguagePreference();
-  }, [loadLanguagePreference]);
-
-  // Update language and save to database
-  const setLanguage = async (lang: Language) => {
+  const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem("legalease-language", lang);
-
-    if (user) {
-      try {
-        await supabase
-          .from("profiles")
-          .update({ preferred_language: lang })
-          .eq("user_id", user.id);
-      } catch (error) {
-        console.error("Failed to save language preference:", error);
-      }
-    }
   };
 
   const t = (key: string): string => {

@@ -1,55 +1,29 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bot, Search, ArrowRight, AlertCircle, FileText, Shield, CheckCircle, XCircle, Lightbulb, Sparkles, Loader2 } from "lucide-react";
+import { Bot, Search, ArrowRight, AlertCircle, FileText, Shield, CheckCircle, XCircle, Lightbulb, Sparkles, Loader2, Key, Download, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Layout } from "@/components/layout/Layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { Link, useSearchParams } from "react-router-dom";
+import { analyzeLegalSearch, analyzeScamMessage, SearchResult, ScanResult } from "@/services/aiService";
+import { storageService } from "@/services/storageService";
 import LegalChatbot from "@/components/LegalChatbot";
 import DocumentAnalyzer from "@/components/DocumentAnalyzer";
 import { useLanguage } from "@/contexts/LanguageContext";
 import LanguageSelector from "@/components/LanguageSelector";
 
-interface SearchResult {
-  title: string;
-  description: string;
-  steps: string[];
-  relevantLaw: string;
-  urgencyLevel: "low" | "medium" | "high";
-  seekProfessional: boolean;
-  category: string;
-}
-
-interface ScanResult {
-  isScam: boolean;
-  confidence: "low" | "medium" | "high";
-  scamType: string;
-  redFlags: string[];
-  analysis: string;
-  advice: string;
-  reportTo: string[];
-}
-
-interface DocumentResult {
-  documentType: string;
-  summary: string;
-  keyTerms: { term: string; explanation: string }[];
-  obligations: string[];
-  rights: string[];
-  concerns: string[];
-  questions: string[];
-  recommendation: string;
-}
-
 const SearchTab = () => {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialQ = searchParams.get("q") || "";
+  const [searchQuery, setSearchQuery] = useState(initialQ);
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const { language, t } = useLanguage();
 
   const commonSearches = [
     "Landlord not returning deposit",
@@ -59,7 +33,36 @@ const SearchTab = () => {
     "Understanding my rental agreement",
   ];
 
-  const handleSearch = async () => {
+  const executeSearch = async (queryText: string) => {
+    if (!queryText.trim()) return;
+    setIsSearching(true);
+    setSearchResults(null);
+
+    try {
+      const result = await analyzeLegalSearch(queryText, language);
+      setSearchResults(result);
+      storageService.saveAnalysis(result.title, "search", result);
+    } catch (error: any) {
+      console.error('Search error:', error);
+      toast({
+        title: "Something went wrong",
+        description: error.message || "Please try again in a moment.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (q && !searchResults) {
+      setSearchQuery(q);
+      executeSearch(q);
+    }
+  }, [searchParams]);
+
+  const handleSearch = () => {
     if (!searchQuery.trim()) {
       toast({
         title: "Please enter your issue",
@@ -68,37 +71,16 @@ const SearchTab = () => {
       });
       return;
     }
+    executeSearch(searchQuery);
+  };
 
-    setIsSearching(true);
-    setSearchResults(null);
-
-    try {
-      const { data, error } = await supabase.functions.invoke('analyze-legal', {
-        body: { type: 'search', content: searchQuery }
-      });
-
-      if (error) throw error;
-      
-      if (data.error) {
-        toast({
-          title: "Analysis Error",
-          description: data.error,
-          variant: "destructive"
-        });
-        return;
-      }
-
-      setSearchResults(data.result);
-    } catch (error) {
-      console.error('Search error:', error);
-      toast({
-        title: "Something went wrong",
-        description: "Please try again in a moment.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSearching(false);
-    }
+  const handleCopyRoadmap = () => {
+    if (!searchResults) return;
+    const text = `# ${searchResults.title}\n\n${searchResults.description}\n\n## Action Steps:\n${searchResults.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}\n\nRelevant Law: ${searchResults.relevantLaw}`;
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast({ title: "Copied!", description: "Legal roadmap copied to clipboard." });
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const getUrgencyColor = (level: string) => {
@@ -113,11 +95,11 @@ const SearchTab = () => {
     <div className="space-y-8">
       <div className="text-center">
         <div className="flex items-center justify-center gap-2 mb-3">
-          <h3 className="text-xl md:text-2xl font-semibold text-foreground">AI-Powered Legal Search</h3>
+          <h3 className="text-xl md:text-2xl font-semibold text-foreground">{t("search.title")}</h3>
           <Sparkles className="w-6 h-6 text-accent" />
         </div>
         <p className="text-muted-foreground text-base max-w-xl mx-auto">
-          Describe what happened in your own words. Our AI will analyze your situation and provide personalized guidance.
+          {t("search.description")}
         </p>
       </div>
 
@@ -126,7 +108,7 @@ const SearchTab = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="e.g., My landlord won't return my security deposit..."
+            placeholder={t("search.placeholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !isSearching && handleSearch()}
@@ -144,12 +126,12 @@ const SearchTab = () => {
           {isSearching ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
-              Analyzing with AI...
+              {t("search.analyzing")}
             </>
           ) : (
             <>
               <Sparkles className="w-5 h-5" />
-              Get AI Guidance
+              {t("search.button")}
             </>
           )}
         </Button>
@@ -166,21 +148,33 @@ const SearchTab = () => {
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-start gap-3">
-                <CheckCircle className="w-6 h-6 text-accent mt-0.5" />
+                <CheckCircle className="w-6 h-6 text-accent mt-0.5 shrink-0" />
                 <div>
                   <h4 className="font-semibold text-foreground text-lg">{searchResults.title}</h4>
                   <p className="text-sm text-muted-foreground mt-1">{searchResults.description}</p>
                 </div>
               </div>
-              {searchResults.urgencyLevel && (
-                <span className={`px-2 py-1 text-xs font-medium rounded-full ${getUrgencyColor(searchResults.urgencyLevel)}`}>
-                  {searchResults.urgencyLevel.charAt(0).toUpperCase() + searchResults.urgencyLevel.slice(1)} Priority
-                </span>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyRoadmap}
+                  className="h-8 text-xs gap-1.5"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </Button>
+                {searchResults.urgencyLevel && (
+                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${getUrgencyColor(searchResults.urgencyLevel)}`}>
+                    {searchResults.urgencyLevel.charAt(0).toUpperCase() + searchResults.urgencyLevel.slice(1)} Priority
+                  </span>
+                )}
+              </div>
             </div>
             
             <div className="space-y-3 mb-4">
-              <p className="text-sm font-medium text-foreground">Recommended Steps:</p>
+              <p className="text-sm font-medium text-foreground">{t("search.recommendedSteps")}</p>
               {searchResults.steps.map((step, index) => (
                 <div key={index} className="flex items-start gap-3 text-sm">
                   <span className="w-5 h-5 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shrink-0">
@@ -194,7 +188,7 @@ const SearchTab = () => {
             {searchResults.relevantLaw && (
               <div className="bg-background/50 rounded-lg p-3 mb-4">
                 <p className="text-xs text-muted-foreground">
-                  <strong>Relevant Law:</strong> {searchResults.relevantLaw}
+                  <strong>{t("search.relevantLaw")}</strong> {searchResults.relevantLaw}
                 </p>
               </div>
             )}
@@ -204,7 +198,7 @@ const SearchTab = () => {
                 <div className="flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5" />
                   <p className="text-sm text-amber-800">
-                    This matter may require professional legal assistance. Consider consulting a lawyer for personalized advice.
+                    {t("search.professionalAdvice")}
                   </p>
                 </div>
               </div>
@@ -213,7 +207,7 @@ const SearchTab = () => {
             {searchResults.category && (
               <Link to={`/topics/${searchResults.category}`}>
                 <Button variant="soft" size="sm" className="w-full">
-                  Learn more about this topic
+                  {t("search.learnMore")}
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
@@ -223,7 +217,7 @@ const SearchTab = () => {
       </AnimatePresence>
 
       <div className="pt-6 border-t border-border/50">
-        <p className="text-sm text-muted-foreground mb-4 text-center">Common searches:</p>
+        <p className="text-sm text-muted-foreground mb-4 text-center">{t("search.commonSearches")}</p>
         <div className="flex flex-wrap gap-2 justify-center">
           {commonSearches.map((search) => (
             <button
@@ -248,6 +242,7 @@ const ScanTab = () => {
   const [analysisResult, setAnalysisResult] = useState<ScanResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const handleAnalyze = async () => {
     if (!message.trim()) {
@@ -263,27 +258,14 @@ const ScanTab = () => {
     setAnalysisResult(null);
 
     try {
-      const { data, error } = await supabase.functions.invoke('analyze-legal', {
-        body: { type: 'scan', content: message }
-      });
-
-      if (error) throw error;
-      
-      if (data.error) {
-        toast({
-          title: "Analysis Error",
-          description: data.error,
-          variant: "destructive"
-        });
-        return;
-      }
-
-      setAnalysisResult(data.result);
-    } catch (error) {
+      const result = await analyzeScamMessage(message);
+      setAnalysisResult(result);
+      storageService.saveAnalysis(getScamTypeLabel(result.scamType), "scan", result);
+    } catch (error: any) {
       console.error('Scan error:', error);
       toast({
         title: "Something went wrong",
-        description: "Please try again in a moment.",
+        description: error.message || "Please try again in a moment.",
         variant: "destructive"
       });
     } finally {
@@ -309,11 +291,11 @@ const ScanTab = () => {
     <div className="space-y-8">
       <div className="text-center">
         <div className="flex items-center justify-center gap-2 mb-3">
-          <h3 className="text-xl md:text-2xl font-semibold text-foreground">AI Scam Scanner</h3>
+          <h3 className="text-xl md:text-2xl font-semibold text-foreground">{t("scan.title")}</h3>
           <Sparkles className="w-6 h-6 text-accent" />
         </div>
         <p className="text-muted-foreground text-base max-w-xl mx-auto">
-          Paste a suspicious message, email, or WhatsApp text. Our AI will analyze it for scam indicators.
+          {t("scan.description")}
         </p>
       </div>
 
@@ -321,13 +303,13 @@ const ScanTab = () => {
         <div className="flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-accent mt-0.5 shrink-0" />
           <p className="text-sm text-muted-foreground">
-            Our AI is trained to detect common Indian scams including lottery fraud, fake job offers, UPI scams, and phishing attempts.
+            {t("scan.info")}
           </p>
         </div>
       </div>
 
       <Textarea
-        placeholder="Paste the message here...&#10;&#10;Example: 'Congratulations! You've won ₹50,000 in our lottery. Send ₹500 processing fee to claim your prize...'"
+        placeholder={t("scan.placeholder")}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         className="min-h-[200px] text-base md:text-lg rounded-xl border-2 border-border focus:border-accent resize-none"
@@ -343,12 +325,12 @@ const ScanTab = () => {
         {isAnalyzing ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" />
-            Analyzing with AI...
+            {t("search.analyzing")}
           </>
         ) : (
           <>
             <Sparkles className="w-5 h-5" />
-            Scan for Scams
+            {t("scan.button")}
           </>
         )}
       </Button>
@@ -374,7 +356,7 @@ const ScanTab = () => {
               )}
               <div className="flex-1">
                 <h4 className={`font-semibold text-lg ${analysisResult.isScam ? "text-red-700" : "text-foreground"}`}>
-                  {analysisResult.isScam ? "⚠️ Scam Detected" : "Analysis Complete"}
+                  {analysisResult.isScam ? t("scan.scamDetected") : t("scan.analysisComplete")}
                 </h4>
                 <div className="flex items-center gap-2 mt-1">
                   <span className={`text-xs px-2 py-0.5 rounded-full ${
@@ -393,13 +375,35 @@ const ScanTab = () => {
               </div>
             </div>
 
+            {/* Threat Severity Index Meter */}
+            <div className="bg-card rounded-xl p-3.5 mb-4 border border-border/60 shadow-sm">
+              <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                <span className="text-foreground">Cyber Threat Severity Score:</span>
+                <span className={analysisResult.isScam ? "text-destructive font-bold" : "text-green-600 font-bold"}>
+                  {analysisResult.scamScore || (analysisResult.isScam ? 92 : 12)} / 100 ({analysisResult.isScam ? "High Risk" : "Low Risk"})
+                </span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 rounded-full ${
+                    (analysisResult.scamScore || (analysisResult.isScam ? 92 : 12)) > 60
+                      ? "bg-destructive"
+                      : (analysisResult.scamScore || 12) > 35
+                      ? "bg-amber-500"
+                      : "bg-green-500"
+                  }`}
+                  style={{ width: `${analysisResult.scamScore || (analysisResult.isScam ? 92 : 12)}%` }}
+                />
+              </div>
+            </div>
+
             <div className="bg-background/50 rounded-lg p-4 mb-4">
               <p className="text-sm text-foreground">{analysisResult.analysis}</p>
             </div>
 
             {analysisResult.redFlags && analysisResult.redFlags.length > 0 && (
               <div className="space-y-2 mb-4">
-                <p className="text-sm font-medium text-foreground">Red Flags Detected:</p>
+                <p className="text-sm font-medium text-foreground">{t("scan.redFlags")}</p>
                 {analysisResult.redFlags.map((flag, index) => (
                   <div key={index} className="flex items-start gap-2 text-sm">
                     <AlertCircle className={`w-4 h-4 mt-0.5 shrink-0 ${analysisResult.isScam ? "text-red-500" : "text-amber-500"}`} />
@@ -413,7 +417,7 @@ const ScanTab = () => {
               <div className="flex items-start gap-2">
                 <Lightbulb className="w-5 h-5 text-accent mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-foreground mb-1">What You Should Do:</p>
+                  <p className="text-sm font-medium text-foreground mb-1">{t("scan.whatToDo")}</p>
                   <p className="text-sm text-muted-foreground">{analysisResult.advice}</p>
                 </div>
               </div>
@@ -421,7 +425,7 @@ const ScanTab = () => {
 
             {analysisResult.reportTo && analysisResult.reportTo.length > 0 && analysisResult.isScam && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm font-medium text-blue-800 mb-2">Report This Scam To:</p>
+                <p className="text-sm font-medium text-blue-800 mb-2">{t("scan.reportTo")}</p>
                 <ul className="list-disc list-inside text-sm text-blue-700 space-y-1">
                   {analysisResult.reportTo.map((place, index) => (
                     <li key={index}>{place}</li>
@@ -433,7 +437,7 @@ const ScanTab = () => {
             {analysisResult.isScam && (
               <Link to="/topics/scams-fraud" className="block mt-4">
                 <Button variant="soft" size="sm" className="w-full">
-                  Learn how to protect yourself from scams
+                  {t("scan.learnProtection")}
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
@@ -454,30 +458,45 @@ const tabVariants = {
 
 const GetHelpContent = () => {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState("search");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "search");
+
+  useEffect(() => {
+    if (tabFromUrl && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+
+  const handleTabChange = (val: string) => {
+    setActiveTab(val);
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set("tab", val);
+    setSearchParams(newParams);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
 
   return (
     <Layout>
       {/* Header */}
-      <section className="bg-gradient-to-br from-primary to-navy-light py-16 md:py-20">
+      <section className="bg-gradient-to-br from-navy-dark via-primary to-navy py-14 md:py-18 text-primary-foreground border-b border-border/20">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-2xl mx-auto text-center"
+            className="max-w-3xl mx-auto text-center"
           >
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <h1 className="text-3xl md:text-4xl font-bold text-primary-foreground">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
                 {t("page.title")}
               </h1>
-              <Sparkles className="w-8 h-8 text-accent" />
+              <Sparkles className="w-7 h-7 text-teal-light" />
             </div>
-            <p className="text-lg text-primary-foreground/80 mb-6">
+            <p className="text-base md:text-lg text-primary-foreground/80 leading-relaxed">
               {t("page.subtitle")}
             </p>
-            <div className="flex justify-center">
-              <LanguageSelector />
-            </div>
           </motion.div>
         </div>
       </section>
@@ -491,7 +510,7 @@ const GetHelpContent = () => {
             transition={{ delay: 0.2 }}
             className="max-w-6xl mx-auto"
           >
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 h-auto p-3 md:p-4 bg-secondary/50 backdrop-blur-sm rounded-2xl mb-12 border border-border/30">
                 <TabsTrigger
                   value="search"

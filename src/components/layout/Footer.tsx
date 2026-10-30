@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom";
 import { Scale, Heart } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export const Footer = () => {
+  const { t } = useLanguage();
+
   return (
     <footer className="bg-primary text-primary-foreground">
       <div className="container mx-auto px-4 py-12 md:py-16">
@@ -17,19 +20,20 @@ export const Footer = () => {
               </span>
             </Link>
             <p className="text-primary-foreground/70 text-sm leading-relaxed">
-              Legal help shouldn't be confusing. We make it simple for India's youth.
+              {t("footer.tagline")}
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">Quick Links</h4>
+            <h4 className="font-semibold mb-4 text-primary-foreground">{t("footer.quickLinks")}</h4>
             <ul className="space-y-2">
               {[
-                { href: "/get-help", label: "Get Legal Help" },
-                { href: "/topics", label: "Legal Topics" },
-                { href: "/templates", label: "Templates" },
-                { href: "/how-it-works", label: "How It Works" },
+                { href: "/get-help", label: t("nav.getLegalHelp") },
+                { href: "/topics", label: t("nav.legalTopics") },
+                { href: "/templates", label: t("nav.legalTemplates") },
+                { href: "/how-it-works", label: t("nav.howItWorks") },
+                { href: "/legal-bridge", label: t("nav.legalBridge") },
               ].map((link) => (
                 <li key={link.href}>
                   <Link
@@ -45,20 +49,20 @@ export const Footer = () => {
 
           {/* Common Issues */}
           <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">Common Issues</h4>
+            <h4 className="font-semibold mb-4 text-primary-foreground">{t("footer.commonIssues")}</h4>
             <ul className="space-y-2">
               {[
-                "Rent Disputes",
-                "Online Scams",
-                "Job Fraud",
-                "Consumer Rights",
+                { name: t("index.issues.rent"), href: "/topics/rent-housing" },
+                { name: t("index.issues.scams"), href: "/topics/scams-fraud" },
+                { name: t("index.issues.jobs"), href: "/topics/employment" },
+                { name: t("index.issues.consumer"), href: "/topics/consumer" },
               ].map((topic) => (
-                <li key={topic}>
+                <li key={topic.href}>
                   <Link
-                    to="/topics"
+                    to={topic.href}
                     className="text-primary-foreground/70 hover:text-primary-foreground text-sm transition-colors"
                   >
-                    {topic}
+                    {topic.name}
                   </Link>
                 </li>
               ))}
@@ -67,24 +71,24 @@ export const Footer = () => {
 
           {/* About */}
           <div>
-            <h4 className="font-semibold mb-4 text-primary-foreground">About</h4>
+            <h4 className="font-semibold mb-4 text-primary-foreground">{t("footer.about")}</h4>
             <ul className="space-y-2">
               <li>
                 <Link
                   to="/about"
                   className="text-primary-foreground/70 hover:text-primary-foreground text-sm transition-colors"
                 >
-                  Our Story
+                  {t("footer.ourStory")}
                 </Link>
               </li>
               <li>
                 <span className="text-primary-foreground/70 text-sm">
-                  Built by Team NeuroX
+                  {t("footer.clientFirst")}
                 </span>
               </li>
               <li>
                 <span className="text-primary-foreground/70 text-sm">
-                  Hackathon Project
+                  {t("footer.openSource")}
                 </span>
               </li>
             </ul>
@@ -95,21 +99,14 @@ export const Footer = () => {
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
           <div className="bg-primary-foreground/5 rounded-xl p-4 mb-8">
             <p className="text-primary-foreground/60 text-xs leading-relaxed text-center">
-              <strong className="text-primary-foreground/80">Disclaimer:</strong> LegalEase provides guidance and clarity, not legal advice. For specific legal matters, please consult a qualified legal professional.
-              <br />
-              <span className="block mt-2">
-                <strong>हिंदी:</strong> LegalEase कानूनी सलाह नहीं, मार्गदर्शन और स्पष्टता प्रदान करता है।
-              </span>
-              <span className="block mt-1">
-                <strong>मराठी:</strong> LegalEase कायदेशीर सल्ला देत नाही, मार्गदर्शन आणि स्पष्टता प्रदान करते.
-              </span>
+              {t("footer.disclaimer")}
             </p>
           </div>
 
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-primary-foreground/60">
-            <p>© 2024 LegalEase. Designed for India's Youth.</p>
+            <p>{t("footer.copyright")}</p>
             <p className="flex items-center gap-1">
-              Made with <Heart className="w-4 h-4 text-teal-light fill-teal-light" /> by Team NeuroX
+              {t("footer.madeFor")}
             </p>
           </div>
         </div>
