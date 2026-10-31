@@ -20,6 +20,8 @@ interface ChatMessage {
 const DocumentAnalyzer = () => {
   const [documentText, setDocumentText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [fileData, setFileData] = useState<{ mimeType: string; base64: string } | null>(null);
   const [analysisResult, setAnalysisResult] = useState<DocumentResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -35,30 +37,48 @@ const DocumentAnalyzer = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Check file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    // Check file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
       toast({
         title: t("upload.fileTooLarge"),
         description: t("upload.fileTooLargeDesc"),
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     // Check file type
-    const allowedTypes = ['text/plain', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-    const isTextFile = file.name.endsWith('.txt') || file.type === 'text/plain';
-    
-    if (!isTextFile && !allowedTypes.includes(file.type)) {
+    const allowedTypes = [
+      "text/plain",
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+    const isTextFile = file.name.endsWith(".txt") || file.type === "text/plain";
+
+    if (!isTextFile && !allowedTypes.includes(file.type) && !file.name.match(/\.(pdf|doc|docx|txt)$/i)) {
       toast({
         title: t("upload.invalidFile"),
         description: t("upload.invalidFileDesc"),
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     setFileName(file.name);
+    setUploadedFile(file);
+
+    // Convert to Base64 for multimodal AI analysis
+    const base64Reader = new FileReader();
+    base64Reader.onload = () => {
+      const dataUrl = base64Reader.result as string;
+      if (dataUrl && dataUrl.includes(",")) {
+        const base64 = dataUrl.split(",")[1];
+        const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "text/plain");
+        setFileData({ mimeType, base64 });
+      }
+    };
+    base64Reader.readAsDataURL(file);
 
     // For text files, read directly
     if (isTextFile) {
@@ -66,28 +86,39 @@ const DocumentAnalyzer = () => {
       reader.onload = (e) => {
         const text = e.target?.result as string;
         setDocumentText(text);
+        toast({ title: t("upload.extracted"), description: file.name });
       };
       reader.readAsText(file);
     } else {
-      // Try to auto-extract text from PDF/DOCX. If extraction fails, ask user to paste.
+      // Auto-extract text if possible, otherwise set structured document marker
       try {
         const lower = file.name.toLowerCase();
         let extracted = "";
-        if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+        if (lower.endsWith(".pdf") || file.type === "application/pdf") {
           extracted = await tryExtractPdf(file);
-        } else if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
+        } else if (lower.endsWith(".docx") || lower.endsWith(".doc")) {
           extracted = await tryExtractDocx(file);
         }
 
         if (extracted && extracted.trim().length > 20) {
           setDocumentText(extracted);
-          toast({ title: t("upload.extracted"), description: t("upload.extractedDesc") });
+          toast({ title: t("upload.extracted"), description: file.name });
         } else {
-          toast({ title: t("upload.pdfNotice"), description: t("upload.pdfNoticeDesc") });
+          // If browser PDF parsing is blocked or dynamic import is unavailable,
+          // populate document text marker so validation succeeds and Gemini multimodal processes the raw PDF
+          setDocumentText(`[Attached Document: ${file.name} - Ready for AI Analysis]`);
+          toast({
+            title: t("upload.extracted"),
+            description: `${file.name} attached and ready for AI analysis.`,
+          });
         }
       } catch (err) {
-        console.error('Auto-extract failed:', err);
-        toast({ title: t("upload.pdfNotice"), description: t("upload.pdfNoticeDesc") });
+        console.warn("Client-side text extract skipped, will use raw document upload:", err);
+        setDocumentText(`[Attached Document: ${file.name} - Ready for AI Analysis]`);
+        toast({
+          title: t("upload.extracted"),
+          description: `${file.name} attached and ready for AI analysis.`,
+        });
       }
     }
   };
@@ -155,7 +186,10 @@ const DocumentAnalyzer = () => {
   };
 
   const handleAnalyze = async () => {
-    if (!documentText.trim()) {
+    const hasText = documentText.trim().length > 0;
+    const hasFile = !!fileData || !!uploadedFile;
+
+    if (!hasText && !hasFile) {
       toast({
         title: t("upload.enterDocument"),
         description: t("upload.enterDocumentDesc"),
@@ -164,7 +198,7 @@ const DocumentAnalyzer = () => {
       return;
     }
 
-    if (documentText.length < 50) {
+    if (!hasFile && documentText.length < 30) {
       toast({
         title: t("upload.tooShort"),
         description: t("upload.tooShortDesc"),
@@ -179,7 +213,7 @@ const DocumentAnalyzer = () => {
     setChatMessages([]);
 
     try {
-      const result = await analyzeLegalDocument(documentText);
+      const result = await analyzeLegalDocument(documentText, fileData || undefined);
       setAnalysisResult(result);
       storageService.saveAnalysis(fileName || result.documentType, "document", result);
     } catch (error: any) {
@@ -211,7 +245,7 @@ const DocumentAnalyzer = () => {
     setIsSending(true);
 
     try {
-      const reply = await analyzeDocumentChat(userMessage, documentText, analysisResult);
+      const reply = await analyzeDocumentChat(userMessage, documentText, analysisResult, fileData || undefined);
       setChatMessages(prev => [...prev, { role: "assistant", content: reply }]);
     } catch (error: any) {
       console.error('Chat error:', error);
@@ -231,6 +265,8 @@ const DocumentAnalyzer = () => {
   const handleClearDocument = () => {
     setDocumentText("");
     setFileName(null);
+    setUploadedFile(null);
+    setFileData(null);
     setAnalysisResult(null);
     setShowChat(false);
     setChatMessages([]);

@@ -57,7 +57,7 @@ export const getAiConfig = (): AiConfig => {
     return {
       provider: "gemini",
       apiKey: geminiKey,
-      model: import.meta.env.VITE_AI_MODEL || "gemini-1.5-flash",
+      model: import.meta.env.VITE_AI_MODEL || "gemini-3.5-flash",
     };
   }
   if (openaiKey) {
@@ -82,12 +82,19 @@ export const getAiConfig = (): AiConfig => {
   };
 };
 
-
+export interface FileData {
+  mimeType: string;
+  base64: string;
+}
 
 /**
- * Universal LLM Completion Caller
+ * Universal LLM Completion Caller with automatic model failover
  */
-async function callLlm(messages: { role: string; content: string }[], temperature = 0.5): Promise<string> {
+async function callLlm(
+  messages: { role: string; content: string }[],
+  temperature = 0.5,
+  fileData?: FileData
+): Promise<string> {
   const config = getAiConfig();
 
   if (!config.apiKey || config.provider === "fallback") {
@@ -95,8 +102,15 @@ async function callLlm(messages: { role: string; content: string }[], temperatur
   }
 
   if (config.provider === "gemini") {
-    const model = config.model || "gemini-1.5-flash";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.apiKey}`;
+    const candidateModels = Array.from(
+      new Set([
+        config.model || "gemini-3.5-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
+      ])
+    );
 
     // Convert OpenAI-style messages to Gemini format
     const contents: any[] = [];
@@ -106,9 +120,21 @@ async function callLlm(messages: { role: string; content: string }[], temperatur
       if (msg.role === "system") {
         systemInstruction += (systemInstruction ? "\n" : "") + msg.content;
       } else {
+        const parts: any[] = [];
+        if (msg.role === "user" && fileData?.base64) {
+          parts.push({
+            inlineData: {
+              mimeType: fileData.mimeType || "application/pdf",
+              data: fileData.base64,
+            },
+          });
+        }
+        if (msg.content) {
+          parts.push({ text: msg.content });
+        }
         contents.push({
           role: msg.role === "assistant" ? "model" : "user",
-          parts: [{ text: msg.content }],
+          parts,
         });
       }
     }
@@ -117,7 +143,7 @@ async function callLlm(messages: { role: string; content: string }[], temperatur
       contents,
       generationConfig: {
         temperature,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 2500,
       },
     };
 
@@ -127,19 +153,33 @@ async function callLlm(messages: { role: string; content: string }[], temperatur
       };
     }
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    let lastError: any = null;
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `Gemini API error: ${res.status}`);
+    for (const model of candidateModels) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.apiKey}`;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (text) return text;
+        }
+
+        const err = await res.json().catch(() => ({}));
+        lastError = new Error(err.error?.message || `Gemini API error ${res.status} on model ${model}`);
+        console.warn(`Gemini model ${model} failed (${res.status}), trying next candidate...`);
+      } catch (networkErr: any) {
+        lastError = networkErr;
+        console.warn(`Network error with model ${model}, trying next...`);
+      }
     }
 
-    const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    throw lastError || new Error("All Gemini models exhausted");
   }
 
   if (config.provider === "openai" || config.provider === "groq") {
@@ -268,9 +308,12 @@ Return strict JSON:
 // ==========================================
 // 3. LEGAL DOCUMENT & CONTRACT ANALYZER
 // ==========================================
-export const analyzeLegalDocument = async (docText: string): Promise<DocumentResult> => {
+export const analyzeLegalDocument = async (
+  docText: string,
+  fileData?: FileData
+): Promise<DocumentResult> => {
   const systemPrompt = `You are a Legal Contract Reviewer specializing in Indian Law (Contract Act 1872, Tenancy, Employment Agreements, Freelance SOW, NDAs).
-Analyze the contract text and return strict JSON:
+Analyze the contract text or attached document file and return strict JSON:
 {
   "documentType": "e.g. Residential Rental Agreement / Employment Contract / Non-Disclosure Agreement",
   "summary": "Executive summary of the contract purpose, parties, and scope in plain English (2-3 sentences).",
@@ -286,10 +329,18 @@ Analyze the contract text and return strict JSON:
 }`;
 
   try {
-    const raw = await callLlm([
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `Analyze this legal document text:\n"""${docText.slice(0, 12000)}"""` },
-    ]);
+    const userPrompt = docText.trim()
+      ? `Analyze this legal document text:\n"""${docText.slice(0, 15000)}"""`
+      : `Please analyze the attached document thoroughly according to the required JSON schema.`;
+
+    const raw = await callLlm(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      0.3,
+      fileData
+    );
     const parsed = extractJsonFromText<DocumentResult>(raw);
     return { ...parsed, isAiGenerated: true };
   } catch (e: any) {
@@ -304,12 +355,13 @@ Analyze the contract text and return strict JSON:
 export const analyzeDocumentChat = async (
   userQuestion: string,
   docText: string,
-  analysisContext?: DocumentResult | null
+  analysisContext?: DocumentResult | null,
+  fileData?: FileData
 ): Promise<string> => {
   const systemPrompt = `You are a contract intelligence assistant answering questions strictly about the user's uploaded legal document under Indian law.
 DOCUMENT CONTEXT:
 """
-${docText.slice(0, 10000)}
+${docText ? docText.slice(0, 10000) : "Refer to attached document file."}
 """
 ANALYSIS SUMMARY:
 ${analysisContext ? JSON.stringify(analysisContext) : "N/A"}
@@ -321,10 +373,14 @@ GUIDELINES:
 4. Mention relevant Indian statutory rights (e.g. Indian Contract Act, Model Tenancy Act, Payment of Wages Act) if standard clauses conflict.`;
 
   try {
-    return await callLlm([
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userQuestion },
-    ]);
+    return await callLlm(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userQuestion },
+      ],
+      0.5,
+      fileData
+    );
   } catch (e: any) {
     return `Based on the provided document, here is guidance regarding your question "${userQuestion}":
 
@@ -450,18 +506,85 @@ function getOfflineSearchResult(query: string, lang: string): SearchResult {
     };
   }
 
-  // Default structured response
+  // Animal Cruelty, Veterinary Negligence, and Pet Rights
+  if (
+    q.includes("dog") ||
+    q.includes("cat") ||
+    q.includes("pet") ||
+    q.includes("animal") ||
+    q.includes("poison") ||
+    q.includes("vet") ||
+    q.includes("cruelty")
+  ) {
+    return {
+      title: "Legal Remedies for Harm, Poisoning, or Negligence Involving Pets & Animals",
+      description:
+        "Under Indian law, harming, poisoning, or killing a pet or community animal is a cognizable criminal offense under the Bharatiya Nyaya Sanhita (BNS 2023) and the Prevention of Cruelty to Animals Act, 1960. Veterinary malpractice is also actionable under the Consumer Protection Act.",
+      steps: [
+        "Obtain an immediate veterinary post-mortem report and certificate of cause of death documenting toxicological or physical findings.",
+        "Secure CCTV footage, witness statements, and preserve any suspicious food or chemical samples as physical evidence.",
+        "Lodge a formal written FIR at the local police station under Section 325 BNS (Mischief by killing or maiming animal) and Section 11 of the Prevention of Cruelty to Animals Act, 1960.",
+        "If the death resulted from veterinary clinic negligence, file a consumer complaint on the e-Daakhil portal for deficiency of service claiming damages.",
+      ],
+      relevantLaw: "Section 325 Bharatiya Nyaya Sanhita (BNS 2023) & Section 11 Prevention of Cruelty to Animals Act, 1960",
+      urgencyLevel: "high",
+      seekProfessional: true,
+      category: "police-fir",
+      isAiGenerated: false,
+    };
+  }
+
+  // Cheque Bounce & Financial Dishonour
+  if (q.includes("cheque") || q.includes("bounce") || q.includes("dishonour") || q.includes("138")) {
+    return {
+      title: "Statutory Legal Process for Cheque Dishonour (Section 138 NI Act)",
+      description:
+        "Dishonour of a cheque for insufficiency of funds or exceeding arrangements is a criminal offense under Section 138 of the Negotiable Instruments Act, 1881, carrying penalties up to twice the cheque amount or imprisonment.",
+      steps: [
+        "Obtain the official Cheque Return Memo with the reason for dishonour from your bank.",
+        "Issue a mandatory Statutory Legal Demand Notice within 30 days of receiving the return memo, demanding payment within 15 days.",
+        "If the drawer fails to make payment within 15 days of receiving the notice, file a criminal complaint before the Metropolitan Magistrate within 30 days.",
+        "File an application for interim compensation under Section 143A of the NI Act (up to 20% of the cheque amount).",
+      ],
+      relevantLaw: "Section 138 & Section 143A, Negotiable Instruments Act, 1881",
+      urgencyLevel: "high",
+      seekProfessional: true,
+      category: "banking-finance",
+      isAiGenerated: false,
+    };
+  }
+
+  // Loan Harassment & Recovery Agents
+  if (q.includes("loan") || q.includes("recovery") || q.includes("agent") || q.includes("harass") || q.includes("emi")) {
+    return {
+      title: "Protection Against Harassment by Loan Recovery Agents & Digital Lending Apps",
+      description:
+        "The Reserve Bank of India (RBI) strictly prohibits recovery agents from intimidation, harassment, calling before 8:00 AM or after 7:00 PM, or contacting relatives/friends. Threatening calls constitute criminal intimidation under Section 351 BNS.",
+      steps: [
+        "Record all harassing phone calls, preserve threatening WhatsApp/SMS messages, and note the callers' phone numbers.",
+        "File a formal written complaint with the Principal Nodal Officer of the lending bank or NBFC citing RBI Fair Practices Code.",
+        "If unresolved within 30 days, file an online complaint with the RBI Banking Ombudsman (cms.rbi.org.in).",
+        "If recovery agents use abusive language or threats, file a police complaint under Section 351 BNS (Criminal Intimidation).",
+      ],
+      relevantLaw: "RBI Guidelines on Recovery Agents & Section 351 Bharatiya Nyaya Sanhita (BNS 2023)",
+      urgencyLevel: "high",
+      seekProfessional: false,
+      category: "banking-finance",
+      isAiGenerated: false,
+    };
+  }
+
+  // Dynamic context-aware structured fallback
   return {
-    title: `Legal Guidance for: ${query.slice(0, 45)}...`,
-    description:
-      "Under applicable Indian civil and criminal statutes, citizens are entitled to due process, timely grievance escalation, and statutory remedies before appropriate judicial and quasi-judicial tribunals.",
+    title: `Statutory Legal Evaluation: ${query.slice(0, 50)}`,
+    description: `Under applicable Indian civil and criminal jurisprudence regarding "${query.slice(0, 40)}", citizens have statutory rights to due process, formal dispute resolution, and regulatory grievance escalation under relevant state and central codes.`,
     steps: [
-      "Document all communications, invoices, agreements, and notices in chronological order.",
-      "Send a formal written notice with proof of delivery outlining the grievance and granting a statutory 15-day cure period.",
-      "Lodge an inquiry with the relevant regulatory ombudsman or district grievance portal.",
-      "Consult a legal aid advocate (DLSA) for guidance on civil redressal or initiating statutory proceedings.",
+      "Chronologically compile all written notices, receipts, digital communications, and witness statements relating to this matter.",
+      "Send a formal written letter of demand or statutory notice granting the counterparty 15 days to resolve the grievance.",
+      "Register an official complaint with the concerned regulatory authority, district consumer forum, or government ombudsman portal.",
+      "Consult a free legal aid advocate through your District Legal Services Authority (DLSA) or state bar council for formal filing.",
     ],
-    relevantLaw: "Indian Legal Code & Citizen Grievance Redressal Regulations",
+    relevantLaw: "Indian Legal Code, Specific Relief Act, & Citizen Grievance Redressal Regulations",
     urgencyLevel: "medium",
     seekProfessional: false,
     category: "consumer-rights",

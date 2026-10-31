@@ -318,30 +318,88 @@ const LegalChatbot = () => {
   const startRecognition = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast({ title: "Not supported", description: "Speech recognition is not supported in this browser.", variant: "destructive" });
+      toast({
+        title: "Speech Recognition Unavailable",
+        description: "Your browser does not support the Web Speech API. Please use Chrome, Edge, or Safari.",
+        variant: "destructive"
+      });
       return;
     }
 
     try {
-      const voiceLang = getVoiceLangCode(language);
+      // If user selected a specific voice in dropdown, match speech recognition to that voice's language
+      const activeVoice = voices.find((v) => v.voiceURI === selectedVoiceURI || v.name === selectedVoiceURI);
+      const voiceLang = activeVoice?.lang || getVoiceLangCode(language);
+
       const recognition = new SpeechRecognition();
       recognition.lang = voiceLang;
+      recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognitionRef.current = recognition;
       setIsRecording(true);
 
+      toast({
+        title: "🎙️ Listening...",
+        description: `Speak your legal question clearly (${voiceLang})...`,
+      });
+
       recognition.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
+        const transcript = event.results?.[0]?.[0]?.transcript;
         setIsRecording(false);
-        recognition.stop();
-        handleSend(transcript, true);
+        try {
+          recognition.stop();
+        } catch {}
+
+        if (transcript && transcript.trim()) {
+          setInput(transcript);
+          toast({
+            title: "Voice Input Captured",
+            description: `"${transcript.slice(0, 60)}..."`,
+          });
+          handleSend(transcript, true);
+        }
       };
 
       recognition.onerror = (err: any) => {
-        console.error("Recognition error:", err);
+        console.warn("Speech recognition error:", err.error, err);
         setIsRecording(false);
-        toast({ title: "Recognition error", description: "Could not recognize speech. Try again.", variant: "destructive" });
+
+        if (err.error === "no-speech") {
+          toast({
+            title: "No speech detected",
+            description: "No audio was heard. Click the microphone button again and speak clearly.",
+          });
+        } else if (err.error === "not-allowed" || err.error === "service-not-allowed") {
+          toast({
+            title: "Microphone Access Blocked",
+            description: "Please allow microphone permissions in your browser's address bar to use voice input.",
+            variant: "destructive",
+          });
+        } else if (err.error === "network") {
+          toast({
+            title: "Speech Service Network Error",
+            description: "Browser speech recognition could not connect to speech services. Please check your internet connection.",
+            variant: "destructive",
+          });
+        } else if (err.error === "language-not-supported") {
+          toast({
+            title: "Language Variant Not Supported",
+            description: `Browser does not support ${voiceLang} speech model. Retrying with en-IN...`,
+          });
+          // Fallback retry with en-IN
+          try {
+            recognition.lang = "en-IN";
+            recognition.start();
+            setIsRecording(true);
+          } catch {}
+        } else if (err.error !== "aborted") {
+          toast({
+            title: "Voice Input Error",
+            description: `Speech recognition encountered: ${err.error || "unknown error"}. Please try again.`,
+            variant: "destructive",
+          });
+        }
       };
 
       recognition.onend = () => {
@@ -349,9 +407,14 @@ const LegalChatbot = () => {
       };
 
       recognition.start();
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to start recognition:", e);
       setIsRecording(false);
+      toast({
+        title: "Microphone Initialization Failed",
+        description: e.message || "Could not access microphone input.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -359,9 +422,8 @@ const LegalChatbot = () => {
     try {
       const r = recognitionRef.current;
       if (r) r.stop();
-    } finally {
-      setIsRecording(false);
-    }
+    } catch {}
+    setIsRecording(false);
   };
 
   const handleSend = async (messageText?: string, speak = false) => {
@@ -638,13 +700,34 @@ const LegalChatbot = () => {
         </div>
       </ScrollArea>
 
+      {/* Listening State Banner */}
+      {isRecording && (
+        <motion.div
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center justify-between px-3.5 py-2 bg-destructive/10 border border-destructive/30 text-destructive rounded-xl text-xs font-medium"
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-destructive animate-ping" />
+            <span>Listening... Speak your legal question clearly</span>
+          </div>
+          <button
+            type="button"
+            className="text-[11px] font-semibold hover:underline"
+            onClick={stopRecognition}
+          >
+            Done / Cancel
+          </button>
+        </motion.div>
+      )}
+
       {/* Input Area */}
-      <div className="flex gap-2 pt-4 border-t border-border">
+      <div className="flex gap-2 pt-2 border-t border-border">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-          placeholder={t("chat.placeholder")}
+          placeholder={isRecording ? "Listening to your voice..." : t("chat.placeholder")}
           disabled={isLoading}
           className="flex-1 h-12 rounded-xl border-2 border-border focus:border-accent"
         />
